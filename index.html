@@ -802,6 +802,18 @@ function showroom(dt){const t=TYPES[chosen];if(!models[t.id]){const m=build(t.id
  // slide the picture so the car sits in the free space
  showCam.setViewOffset(W,H,side?W*.24:0,side?0:H*.24,W,H);showCam.updateProjectionMatrix();
  R.setClearColor(0x123e50);R.render(show,showCam);R.setClearColor(MAP.sky)}
+// a name board above each car; drawn on a canvas, so a name is only ever text
+function nameTag(c){if(c.tag){const k=clamp(cam.position.distanceTo(c.g.position)/22,1,2.6);c.tag.scale.set(4.6*k,k,1);c.tag.position.y=3.8+k*.5}
+ if(!c.name||c.tagText===c.name)return;c.tagText=c.name;
+ if(c.tag){c.g.remove(c.tag);c.tag.material.map.dispose();c.tag.material.dispose()}
+ const cv=document.createElement('canvas');cv.width=512;cv.height=112;const x=cv.getContext('2d');
+ x.font='700 60px "Lilita One",system-ui,sans-serif';x.textAlign='center';x.textBaseline='middle';
+ const w=Math.min(500,x.measureText(c.name).width+50),l=256-w/2;
+ x.fillStyle=c.me?'rgba(236,143,6,.95)':'rgba(15,50,64,.85)';x.fillRect(l,14,w,84);x.strokeStyle='#fff6da';x.lineWidth=6;x.strokeRect(l,14,w,84);
+ x.fillStyle='#fff';x.fillText(c.name,256,59,470);
+ const tex=new T.CanvasTexture(cv);tex.minFilter=T.LinearFilter;tex.generateMipmaps=false;
+ c.tag=new T.Sprite(new T.SpriteMaterial({map:tex,depthTest:false,transparent:true,fog:false}));
+ c.tag.scale.set(4.6,1,1);c.tag.position.set(0,4.3,0);c.tag.renderOrder=10;c.g.add(c.tag)}
 let camYaw=0,time=0;const mc=$('map').getContext('2d');
 function draw(dt){time+=dt;const me=cars[0];
  for(let i=bits.length-1;i>=0;i--){const b=bits[i];b.v.y-=b.g*dt;b.m.position.addScaledVector(b.v,dt);b.m.rotation.x+=dt*6;const h=height(b.m.position.x,b.m.position.z);if(b.m.position.y<h){b.m.position.y=h;b.v.multiplyScalar(.5);b.v.y*=-1}
@@ -815,6 +827,7 @@ function draw(dt){time+=dt;const me=cars[0];
   c.wheels.forEach(w=>{w.w.rotation.z-=f*dt/w.r;if(w.front)w.h.rotation.y=c.me?((key.left?1:0)-(key.right?1:0))*.4:0});
   c.turret.rotation.y=c.turretA;c.body.position.y=c.dead?0:Math.sin(time*18+c.x)*Math.min(.03,Math.abs(f)*.002);
   if(!c.dead&&c.hp<c.t.hp*.35&&Math.random()<dt*10)burst(V(c.x+fx_,c.y+1.4,c.z+fz),1,1,fire[2],1.2,.8);
+  nameTag(c);
   c.g.visible=c.remote?!c.dead:c.safe<=0||Math.sin(time*25)>-.4}
  if(me){camYaw+=wrap((me.dead?camYaw:me.yaw)-camYaw)*Math.min(1,dt*[1.8,4][cfg.turn]);shake*=Math.exp(-5*dt);
   const far=(innerWidth<innerHeight?14:11)*[.85,1.12,1.45][cfg.view];cam.position.set(me.x-Math.cos(camYaw)*far+rand(-1,1)*shake,me.y+far*.62+rand(-1,1)*shake,me.z+Math.sin(camYaw)*far+rand(-1,1)*shake);
